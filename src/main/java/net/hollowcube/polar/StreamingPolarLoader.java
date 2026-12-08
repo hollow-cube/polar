@@ -271,7 +271,7 @@ final class StreamingPolarLoader {
 
                         // Vanilla block entities must be tracked in the chunk entries so they are sent to the client.
                         var block = Block.fromStateId(blockStateId);
-                        if (chunkEntires != null && block.registry().isBlockEntity()) {
+                        if (chunkEntires != null && block.blockEntityType() != null) {
                             int chunkY = sectionY * CHUNK_SECTION_SIZE + y;
                             chunkEntires.putIfAbsent(
                                 CoordConversion.chunkBlockIndex(x, chunkY, z),
@@ -301,31 +301,10 @@ final class StreamingPolarLoader {
         if (biomePalette.length == 1) {
             section.biomePalette().fill(biomePalette[0]);
         } else {
-            var biomeData = new int[PolarSection.BIOME_PALETTE_SIZE];
-
-            var rawBiomeData = buffer.read(LONG_ARRAY);
-            var bitsPerEntry = (int) Math.ceil(Math.log(biomePalette.length) / Math.log(2));
-            PaletteUtil.unpack(biomeData, rawBiomeData, bitsPerEntry);
-
-            for (int y = 0; y < 4; y++) {
-                for (int z = 0; z < 4; z++) {
-                    for (int x = 0; x < 4; x++) {
-                        int index = x + z * 4 + y * 16;
-                        section.biomePalette().set(x, y, z, biomePalette[biomeData[index]]);
-                    }
-                }
-            }
-            //            section.biomePalette().setAll((x, y, z) -> {
-            //                int index = x / 4 + (z / 4) * 4 + (y / 4) * 16;
-            //                return biomePalette[biomeData[index]];
-            //            });
-
-            //            var rawBiomeData = buffer.read(LONG_ARRAY);
-            //            var bitsPerEntry = (int) Math.ceil(Math.log(biomePalette.length) / Math.log(2));
-            //            // Biome count is irrelevant to the client. Though it might be worth computing it anyway here
-            //            // in case a server implementation uses it for anything.
-            //            directReplaceInnerPaletteBiome(section.biomePalette(), (byte) bitsPerEntry, 4 * 4 * 4,
-            //                    biomePalette, rawBiomeData);
+            var biomeData = readBiomeData(buffer, version, biomePalette.length);
+            section.biomePalette().setAll(
+                (x, y, z) -> biomePalette[biomeData[y << 8 | z << 4 | x]]
+            );
         }
 
         if (version > PolarWorld.VERSION_UNIFIED_LIGHT) {

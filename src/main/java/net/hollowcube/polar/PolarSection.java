@@ -13,7 +13,7 @@ import org.jetbrains.annotations.Nullable;
 @ApiStatus.Internal
 public class PolarSection {
     public static final int BLOCK_PALETTE_SIZE = 4096;
-    public static final int BIOME_PALETTE_SIZE = 64;
+    public static final int BIOME_PALETTE_SIZE = 4096;
 
     public enum LightContent {
         MISSING,
@@ -98,7 +98,7 @@ public class PolarSection {
 
     /**
      * Returns the uncompressed palette data. Each int corresponds to an index in the palette.
-     * Always has a length of 256.
+     * Always has a length of 4096.
      */
     public int[] biomeData() {
         assert biomeData != null : "must check length of biomePalette() before using biomeData()";

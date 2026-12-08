@@ -265,24 +265,20 @@ public class PolarLoader implements ChunkLoader {
             section.biomePalette().fill(biomePalette[0]);
         } else {
             final var paletteData = sectionData.biomeData();
-            for (int y = 0; y < CHUNK_SECTION_SIZE / 4; y++) {
-                for (int z = 0; z < CHUNK_SECTION_SIZE / 4; z++) {
-                    for (int x = 0; x < CHUNK_SECTION_SIZE / 4; x++) {
-                        int index = x + (z) * 4 + (y) * 16;
-
-                        var paletteIndex = paletteData[index];
-                        if (paletteIndex >= biomePalette.length) {
-                            logger.error(
-                                "Invalid biome palette index. This is probably a corrupted world, "
-                                    + "but it has been loaded with plains instead. No data has been written."
-                            );
-                            section.biomePalette().set(x, y, z, plainsBiomeId);
-                        }
-
-                        section.biomePalette().set(x, y, z, biomePalette[paletteIndex]);
-                    }
-                }
+            for (int paletteIndex : paletteData) {
+                if (paletteIndex < biomePalette.length) continue;
+                logger.error(
+                    "Invalid biome palette index. This is probably a corrupted world, "
+                        + "but it has been loaded with plains instead. No data has been written."
+                );
+                break;
             }
+            section.biomePalette().setAll((x, y, z) -> {
+                int paletteIndex = paletteData[y << 8 | z << 4 | x];
+                return paletteIndex < biomePalette.length
+                    ? biomePalette[paletteIndex]
+                    : plainsBiomeId;
+            });
         }
 
         // Light
@@ -468,7 +464,7 @@ public class PolarLoader implements ChunkLoader {
                 }
 
                 var biomePalette = new ArrayList<String>();
-                var biomeData = new int[PolarSection.BIOME_PALETTE_SIZE];
+                var localBiomeData = new int[PolarSection.BIOME_PALETTE_SIZE];
 
                 section.biomePalette().getAll((x, y, z, id) -> {
                     var biomeId = biomeWriteCache.computeIfAbsent(id, worldAccess::getBiomeName);
@@ -479,8 +475,9 @@ public class PolarLoader implements ChunkLoader {
                         biomePalette.add(biomeId);
                     }
 
-                    biomeData[x + z * 4 + y * 4 * 4] = paletteId;
+                    localBiomeData[y << 8 | z << 4 | x] = paletteId;
                 });
+                var biomeData = biomePalette.size() > 1 ? localBiomeData : null;
 
                 byte[] blockLight = section.blockLight().array();
                 byte[] skyLight = section.skyLight().array();
