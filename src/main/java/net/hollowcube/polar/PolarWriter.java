@@ -37,7 +37,7 @@ public class PolarWriter {
         // Create final buffer
         return NetworkBuffer.makeArray(buffer -> {
             buffer.write(INT, PolarWorld.MAGIC_NUMBER);
-            buffer.write(SHORT, PolarWorld.VERSION_IMPROVED_LIGHT);
+            buffer.write(SHORT, PolarWorld.LATEST_VERSION);
             buffer.write(VAR_INT, dataConverter.dataVersion());
             buffer.write(BYTE, (byte) world.compression().ordinal());
             switch (world.compression()) {

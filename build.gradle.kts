@@ -13,6 +13,13 @@ description = "Fast and small world format for Minestom"
 
 repositories {
     val centralLibs = listOf(libs.minestom).mapNotNull { it.get().version }
+    if ("dev" in centralLibs) {
+        mavenLocal {
+            content {
+                includeGroup("net.minestom")
+            }
+        }
+    }
     if (centralLibs.any { it.endsWith("-SNAPSHOT") }) {
         maven(url = "https://central.sonatype.com/repository/maven-snapshots/") {
             content {

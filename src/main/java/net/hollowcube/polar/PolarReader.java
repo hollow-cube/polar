@@ -24,7 +24,7 @@ public class PolarReader {
         "polar.debug.force-legacy-nbt"
     );
     static final int MAX_BLOCK_PALETTE_SIZE = 16 * 16 * 16;
-    static final int MAX_BIOME_PALETTE_SIZE = 8 * 8 * 8;
+    static final int MAX_BIOME_PALETTE_SIZE = 16 * 16 * 16;
 
     private PolarReader() {}
 
@@ -144,13 +144,8 @@ public class PolarReader {
 
         var biomePalette = buffer.read(STRING.list(MAX_BIOME_PALETTE_SIZE)).toArray(String[]::new);
         int[] biomeData = null;
-        if (biomePalette.length > 1) {
-            biomeData = new int[PolarSection.BIOME_PALETTE_SIZE];
-
-            var rawBiomeData = buffer.read(LONG_ARRAY);
-            var bitsPerEntry = (int) Math.ceil(Math.log(biomePalette.length) / Math.log(2));
-            PaletteUtil.unpack(biomeData, rawBiomeData, bitsPerEntry);
-        }
+        if (biomePalette.length > 1)
+            biomeData = readBiomeData(buffer, version, biomePalette.length);
 
         LightContent blockLightContent = LightContent.MISSING,
             skyLightContent = LightContent.MISSING;
@@ -194,6 +189,25 @@ public class PolarReader {
                 }
             }
         }
+    }
+
+    static int[] readBiomeData(@NotNull NetworkBuffer buffer, int version, int paletteLength) {
+        var rawBiomeData = buffer.read(LONG_ARRAY);
+        var bitsPerEntry = (int) Math.ceil(Math.log(paletteLength) / Math.log(2));
+        var biomeData = new int[PolarSection.BIOME_PALETTE_SIZE];
+        if (version >= PolarWorld.VERSION_BLOCK_BIOMES) {
+            PaletteUtil.unpack(biomeData, rawBiomeData, bitsPerEntry);
+            return biomeData;
+        }
+
+        // Older versions store one biome per 4x4x4 cell, indexed x + z * 4 + y * 16.
+        var cells = new int[4 * 4 * 4];
+        PaletteUtil.unpack(cells, rawBiomeData, bitsPerEntry);
+        for (int i = 0; i < biomeData.length; i++) {
+            int x = i & 15, z = (i >> 4) & 15, y = i >> 8;
+            biomeData[i] = cells[(x >> 2) | (z >> 2) << 2 | (y >> 2) << 4];
+        }
+        return biomeData;
     }
 
     static int[][] readHeightmapData(@NotNull NetworkBuffer buffer, boolean skip) {
