@@ -1,5 +1,6 @@
 package net.hollowcube.polar;
 
+import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.utils.validate.Check;
 
 final class PaletteUtil {
@@ -8,6 +9,14 @@ final class PaletteUtil {
     public static int bitsToRepresent(int n) {
         Check.argCondition(n < 1, "n must be greater than 0");
         return Integer.SIZE - Integer.numberOfLeadingZeros(n);
+    }
+
+    /**
+     * Bulk loads the palette rather than setting each block one at a time (which is much faster than calling #set 4096 times).
+     */
+    static void load(Palette palette, int minBitsPerEntry, int[] values, int[] indices) {
+        int bitsPerEntry = Math.max(minBitsPerEntry, bitsToRepresent(values.length - 1));
+        palette.load(values, pack(indices, bitsPerEntry));
     }
 
     public static long[] pack(int[] ints, int bitsPerEntry) {

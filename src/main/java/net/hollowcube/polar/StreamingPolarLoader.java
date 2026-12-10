@@ -11,6 +11,7 @@ import net.minestom.server.coordinate.CoordConversion;
 import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.Section;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.utils.validate.Check;
 import net.minestom.server.world.biome.Biome;
@@ -239,11 +240,41 @@ final class StreamingPolarLoader {
         }
     }
 
+    private static void trackBlockEntities(
+        int[] blockPalette,
+        int[] blockData,
+        int sectionY,
+        @NotNull Int2ObjectMap<Block> chunkEntries
+    ) {
+        Block[] blockEntities = null;
+        for (int i = 0; i < blockPalette.length; i++) {
+            var block = Block.fromStateId(blockPalette[i]);
+            if (block.blockEntityType() == null) continue;
+            if (blockEntities == null) blockEntities = new Block[blockPalette.length];
+            blockEntities[i] = block;
+        }
+        if (blockEntities == null) return;
+
+        for (int index = 0; index < blockData.length; index++) {
+            var block = blockEntities[blockData[index]];
+            if (block == null) continue;
+
+            int x = index % CHUNK_SECTION_SIZE;
+            int z = (index / CHUNK_SECTION_SIZE) % CHUNK_SECTION_SIZE;
+            int y = index / (CHUNK_SECTION_SIZE * CHUNK_SECTION_SIZE);
+
+            chunkEntries.putIfAbsent(
+                CoordConversion.chunkBlockIndex(x, sectionY * CHUNK_SECTION_SIZE + y, z),
+                block
+            );
+        }
+    }
+
     private void readSection(
         @NotNull NetworkBuffer buffer,
         @NotNull Section section,
         int sectionY,
-        @Nullable Int2ObjectMap<Block> chunkEntires
+        @Nullable Int2ObjectMap<Block> chunkEntries
     ) {
         if (buffer.read(BOOLEAN)) return; // Empty section
 
@@ -259,42 +290,17 @@ final class StreamingPolarLoader {
             var rawBlockData = buffer.read(LONG_ARRAY);
             var bitsPerEntry = (int) Math.ceil(Math.log(blockPalette.length) / Math.log(2));
             PaletteUtil.unpack(blockData, rawBlockData, bitsPerEntry);
+            PaletteUtil.load(
+                section.blockPalette(),
+                Palette.BLOCK_PALETTE_MIN_BITS,
+                blockPalette,
+                blockData
+            );
 
-            for (int y = 0; y < CHUNK_SECTION_SIZE; y++) {
-                for (int z = 0; z < CHUNK_SECTION_SIZE; z++) {
-                    for (int x = 0; x < CHUNK_SECTION_SIZE; x++) {
-                        int index = y * CHUNK_SECTION_SIZE * CHUNK_SECTION_SIZE
-                            + z * CHUNK_SECTION_SIZE
-                            + x;
-                        int blockStateId = blockPalette[blockData[index]];
-                        section.blockPalette().set(x, y, z, blockStateId);
-
-                        // Vanilla block entities must be tracked in the chunk entries so they are sent to the client.
-                        var block = Block.fromStateId(blockStateId);
-                        if (chunkEntires != null && block.blockEntityType() != null) {
-                            int chunkY = sectionY * CHUNK_SECTION_SIZE + y;
-                            chunkEntires.putIfAbsent(
-                                CoordConversion.chunkBlockIndex(x, chunkY, z),
-                                block
-                            );
-                        }
-                    }
-                }
+            // Vanilla block entities must be tracked in the chunk entries so they are sent to the client.
+            if (chunkEntries != null) {
+                trackBlockEntities(blockPalette, blockData, sectionY, chunkEntries);
             }
-            //            section.blockPalette().setAll((x, y, z) -> {
-            //                int index = y * CHUNK_SECTION_SIZE * CHUNK_SECTION_SIZE + z * CHUNK_SECTION_SIZE + x;
-            //                return blockPalette[blockData[index]];
-            //            });
-
-            // Below was some previous logic, leaving it around for now I would like to fix it up.
-            //            System.out.println(Arrays.toString(blockPalette));
-            //            var rawBlockData = buffer.read(LONG_ARRAY);
-            //            var bitsPerEntry = (int) Math.ceil(Math.log(blockPalette.length) / Math.log(2));
-            //
-            ////            int count = computeCount(blockPalette, rawBlockData, bitsPerEntry);
-            //            int count = 16 * 16 * 16;
-            //            directReplaceInnerPaletteBlock(section.blockPalette(), (byte) bitsPerEntry, count,
-            //                    blockPalette, rawBlockData);
         }
 
         int[] biomePalette = readBiomePalette(buffer);

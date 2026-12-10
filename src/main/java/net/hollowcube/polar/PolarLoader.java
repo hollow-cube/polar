@@ -11,6 +11,7 @@ import net.minestom.server.instance.*;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockManager;
 import net.minestom.server.instance.light.LightCompute;
+import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.world.DimensionType;
 import net.minestom.server.world.biome.Biome;
@@ -230,22 +231,14 @@ public class PolarLoader implements ChunkLoader {
         if (blockPalette.length == 1) {
             section.blockPalette().fill(blockPalette[0].stateId());
         } else {
-            final var paletteData = sectionData.blockData();
-            for (int y = 0; y < CHUNK_SECTION_SIZE; y++) {
-                for (int z = 0; z < CHUNK_SECTION_SIZE; z++) {
-                    for (int x = 0; x < CHUNK_SECTION_SIZE; x++) {
-                        int index = y * CHUNK_SECTION_SIZE * CHUNK_SECTION_SIZE
-                            + z * CHUNK_SECTION_SIZE
-                            + x;
-                        section.blockPalette().set(
-                            x,
-                            y,
-                            z,
-                            blockPalette[paletteData[index]].stateId()
-                        );
-                    }
-                }
-            }
+            int[] stateIds = new int[blockPalette.length];
+            for (int i = 0; i < blockPalette.length; i++) stateIds[i] = blockPalette[i].stateId();
+            PaletteUtil.load(
+                section.blockPalette(),
+                Palette.BLOCK_PALETTE_MIN_BITS,
+                stateIds,
+                sectionData.blockData()
+            );
         }
 
         // Biomes
