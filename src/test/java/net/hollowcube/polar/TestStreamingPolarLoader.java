@@ -32,7 +32,7 @@ class TestStreamingPolarLoader {
             Block.DIRT,
             Block.OAK_LOG,
             Block.GLASS,
-            Block.CHEST
+            Block.COBBLESTONE
         );
         var random = new Random(1);
         for (int y = 0; y < 32; y++) {
