@@ -11,7 +11,6 @@ import net.minestom.server.coordinate.CoordConversion;
 import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.Section;
 import net.minestom.server.instance.block.Block;
-import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.utils.validate.Check;
 import net.minestom.server.world.biome.Biome;
@@ -290,12 +289,7 @@ final class StreamingPolarLoader {
             var rawBlockData = buffer.read(LONG_ARRAY);
             var bitsPerEntry = (int) Math.ceil(Math.log(blockPalette.length) / Math.log(2));
             PaletteUtil.unpack(blockData, rawBlockData, bitsPerEntry);
-            PaletteUtil.load(
-                section.blockPalette(),
-                Palette.BLOCK_PALETTE_MIN_BITS,
-                blockPalette,
-                blockData
-            );
+            loadBlocks(section.blockPalette(), blockPalette, blockData);
 
             // Vanilla block entities must be tracked in the chunk entries so they are sent to the client.
             if (chunkEntries != null) {
