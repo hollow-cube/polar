@@ -7,8 +7,7 @@ import net.minestom.server.utils.validate.Check;
 import java.util.Arrays;
 
 final class PaletteUtil {
-    private PaletteUtil() {
-    }
+    private PaletteUtil() {}
 
     public static int bitsToRepresent(int n) {
         Check.argCondition(n < 1, "n must be greater than 0");

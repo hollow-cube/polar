@@ -32,12 +32,12 @@ class TestStreamingPolarLoader {
         var source = new InstanceContainer(UUID.randomUUID(), DimensionType.OVERWORLD, loader);
         source.loadChunk(0, 0).join();
         var blocks = List.of(
-                Block.AIR,
-                Block.STONE,
-                Block.DIRT,
-                Block.OAK_LOG,
-                Block.GLASS,
-                Block.COBBLESTONE
+            Block.AIR,
+            Block.STONE,
+            Block.DIRT,
+            Block.OAK_LOG,
+            Block.GLASS,
+            Block.COBBLESTONE
         );
         var random = new Random(1);
         for (int y = 0; y < 32; y++) {
@@ -54,15 +54,15 @@ class TestStreamingPolarLoader {
 
         var instance = new InstanceContainer(UUID.randomUUID(), DimensionType.OVERWORLD);
         PolarLoader
-                .streamLoad(
-                        instance,
-                        Channels.newChannel(new ByteArrayInputStream(bytes)),
-                        bytes.length,
-                        null,
-                        null,
-                        true
-                )
-                .join();
+            .streamLoad(
+                instance,
+                Channels.newChannel(new ByteArrayInputStream(bytes)),
+                bytes.length,
+                null,
+                null,
+                true
+            )
+            .join();
 
         for (int y = 0; y < 32; y++) {
             for (int z = 0; z < 16; z++) {
@@ -176,14 +176,15 @@ class TestStreamingPolarLoader {
     private static InstanceContainer streamLoad(byte[] worldBytes) {
         var instance = new InstanceContainer(UUID.randomUUID(), DimensionType.OVERWORLD);
         PolarLoader
-                .streamLoad(
-                        instance,
-                        Channels.newChannel(new ByteArrayInputStream(worldBytes)),
-                        worldBytes.length,
-                        null,
-                        null,
-                        true
-                ).join();
+            .streamLoad(
+                instance,
+                Channels.newChannel(new ByteArrayInputStream(worldBytes)),
+                worldBytes.length,
+                null,
+                null,
+                true
+            )
+            .join();
         return instance;
     }
 }
