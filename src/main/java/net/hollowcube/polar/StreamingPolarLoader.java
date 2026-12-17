@@ -11,6 +11,7 @@ import net.minestom.server.coordinate.CoordConversion;
 import net.minestom.server.instance.InstanceContainer;
 import net.minestom.server.instance.Section;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.network.NetworkBuffer;
 import net.minestom.server.utils.validate.Check;
 import net.minestom.server.world.biome.Biome;
@@ -302,8 +303,15 @@ final class StreamingPolarLoader {
             section.biomePalette().fill(biomePalette[0]);
         } else {
             var biomeData = readBiomeData(buffer, version, biomePalette.length);
-            section.biomePalette().setAll(
-                (x, y, z) -> biomePalette[biomeData[y << 8 | z << 4 | x]]
+            Check.stateCondition(
+                !PaletteUtil.indicesInRange(biomeData, biomePalette.length),
+                "Invalid biome palette index. This is probably a corrupted world."
+            );
+            PaletteUtil.load(
+                section.biomePalette(),
+                Palette.BIOME_PALETTE_MIN_BITS,
+                biomePalette,
+                biomeData
             );
         }
 

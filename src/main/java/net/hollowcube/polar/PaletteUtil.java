@@ -27,6 +27,10 @@ final class PaletteUtil {
      * Duplicate values are merged first as {@link Palette#load}'s count and replace would only see one of them.
      */
     static void load(Palette palette, int minBitsPerEntry, int[] values, int[] indices) {
+        Check.argCondition(
+            indices.length != palette.maxSize(),
+            "Expected " + palette.maxSize() + " palette indices, got " + indices.length
+        );
         var uniqueIndices = new Int2IntOpenHashMap(values.length);
         uniqueIndices.defaultReturnValue(-1);
 
