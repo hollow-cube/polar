@@ -11,7 +11,9 @@ import net.minestom.server.instance.*;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockManager;
 import net.minestom.server.instance.light.LightCompute;
+import net.minestom.server.instance.palette.Palette;
 import net.minestom.server.network.NetworkBuffer;
+import net.minestom.server.utils.validate.Check;
 import net.minestom.server.world.DimensionType;
 import net.minestom.server.world.biome.Biome;
 import org.jetbrains.annotations.ApiStatus;
@@ -215,6 +217,14 @@ public class PolarLoader implements ChunkLoader {
         return chunk;
     }
 
+    static void loadBlocks(Palette palette, int[] blockPalette, int[] indices) {
+        Check.stateCondition(
+            !PaletteUtil.indicesInRange(indices, blockPalette.length),
+            "Invalid block palette index. This is probably a corrupted world."
+        );
+        PaletteUtil.load(palette, Palette.BLOCK_PALETTE_MIN_BITS, blockPalette, indices);
+    }
+
     private void loadSection(@NotNull PolarSection sectionData, @NotNull Section section) {
         // assumed that section is _not_ empty
 
@@ -230,22 +240,9 @@ public class PolarLoader implements ChunkLoader {
         if (blockPalette.length == 1) {
             section.blockPalette().fill(blockPalette[0].stateId());
         } else {
-            final var paletteData = sectionData.blockData();
-            for (int y = 0; y < CHUNK_SECTION_SIZE; y++) {
-                for (int z = 0; z < CHUNK_SECTION_SIZE; z++) {
-                    for (int x = 0; x < CHUNK_SECTION_SIZE; x++) {
-                        int index = y * CHUNK_SECTION_SIZE * CHUNK_SECTION_SIZE
-                            + z * CHUNK_SECTION_SIZE
-                            + x;
-                        section.blockPalette().set(
-                            x,
-                            y,
-                            z,
-                            blockPalette[paletteData[index]].stateId()
-                        );
-                    }
-                }
-            }
+            int[] stateIds = new int[blockPalette.length];
+            for (int i = 0; i < blockPalette.length; i++) stateIds[i] = blockPalette[i].stateId();
+            loadBlocks(section.blockPalette(), stateIds, sectionData.blockData());
         }
 
         // Biomes
